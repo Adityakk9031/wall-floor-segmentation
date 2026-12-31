@@ -1,0 +1,6 @@
+.venv/
+data/
+weights/external/
+__pycache__/
+*.log
+.DS_Store

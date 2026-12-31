@@ -1,0 +1,54 @@
+[
+ [
+  "c_448",
+  "C at 448 px, raw argmax"
+ ],
+ [
+  "c_448_clean",
+  "C + remove specks"
+ ],
+ [
+  "c_448_refine",
+  "C + guided filter"
+ ],
+ [
+  "c_448_flip",
+  "C + average with mirrored image"
+ ],
+ [
+  "c_560",
+  "C at 560 px"
+ ],
+ [
+  "c_448_aspect",
+  "C at 448 px, original proportions kept"
+ ],
+ [
+  "c_392",
+  "C at 392 px"
+ ],
+ [
+  "c_336",
+  "C at 336 px"
+ ],
+ [
+  "c_336_half",
+  "C at 336 px, half precision"
+ ],
+ [
+  "c_280",
+  "C at 280 px"
+ ],
+ [
+  "lin_448",
+  "Linear classifier instead of our decoder, 448 px"
+ ],
+ [
+  "d_448",
+  "8 of 12 blocks, 448 px"
+ ],
+ [
+  "d_336",
+  "8 of 12 blocks, 336 px"
+ ]
+]
