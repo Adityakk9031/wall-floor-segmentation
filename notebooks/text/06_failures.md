@@ -2,7 +2,7 @@
 
 Picked from the lowest-scoring test photos and from a random sample.
 
-![failures](attachment:failures.jpg)
+![Failure cases: input, ground truth, prediction](https://raw.githubusercontent.com/Adityakk9031/wall-floor-segmentation/main/results/figures/failures.jpg)
 
 1. **Painted murals.** The panels look like framed pictures, which are *other*. Only the wider context shows that they are painted on the wall.
 2. **Patterned textile on a wall.** The model reads it as a curtain or blanket. The truth counts it as wall, which is debatable.

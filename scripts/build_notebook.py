@@ -131,8 +131,6 @@ for n, f in {"A classical (CPU)": lambda z: classical.segment(z), "C main": main
     mem = f"   peak GPU {torch.cuda.max_memory_allocated() / 2**20:.0f} MB" if torch.cuda.is_available() else ""
     print(f"{n:20s} {ms:7.1f} ms per 1024x768 image{mem}")''')
     md(fill(text("06_failures")))
-    fig = base64.b64encode((ROOT / "results/figures/failures.jpg").read_bytes()).decode()
-    cells[-1]["attachments"] = {"failures.jpg": {"image/jpeg": fig}}
     md(fill(text("07_discussion")))
     md(text("08_training"))
     code('(WORK / "scripts").mkdir(exist_ok=True)\nprint("folder ready")')
