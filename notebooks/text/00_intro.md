@@ -10,7 +10,7 @@
 
 IoU is overlap divided by union, from 0 to 1. Higher is better.
 
-**Run it:** choose *Runtime → Run all*. A GPU runtime is faster, but a CPU runtime also works. The first run downloads one 88 MB file.
+**Run it:** choose *Runtime → Run all*. A GPU runtime is faster, but a CPU runtime also works. The first run downloads about 90 MB.
 
 **Constraints and disclosure**
 

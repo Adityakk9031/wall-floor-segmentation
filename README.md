@@ -4,7 +4,7 @@ Takes one interior photo and returns a pixel mask for wall and one for floor. Bu
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Adityakk9031/wall-floor-segmentation/blob/main/notebooks/wall_floor_segmentation.ipynb)
 
-**Notebook:** [notebooks/wall_floor_segmentation.ipynb](notebooks/wall_floor_segmentation.ipynb) runs top to bottom in a fresh Colab. It contains our code and trained decoder weights, and downloads only the public 88 MB DINOv2 backbone. No API key is needed.
+**Notebook:** [notebooks/wall_floor_segmentation.ipynb](notebooks/wall_floor_segmentation.ipynb) runs top to bottom in a fresh Colab. It contains our code, and downloads our trained decoder (2 MB), the sample photos and the public DINOv2 backbone (88 MB). No API key is needed.
 
 ## Approach
 

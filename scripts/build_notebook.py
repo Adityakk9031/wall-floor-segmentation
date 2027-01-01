@@ -1,10 +1,9 @@
 """Builds notebooks/wall_floor_segmentation.ipynb. Prose lives in notebooks/text/*.md; tables come from
 results/*.json, so numbers in the notebook cannot drift from the measurements."""
-import base64, io, json, sys
+import hashlib, json, sys
 from pathlib import Path
 
 import nbformat as nbf
-import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -13,12 +12,7 @@ from scripts.tables import TABLES
 MODULES = ["__init__", "data", "metrics", "models", "infer", "classical"]
 
 
-def packed(ckpt):
-    """fp16 copy of the parameters we trained, base64 encoded (~1.2 MB of text for 0.46M parameters)."""
-    ck = torch.load(ROOT / ckpt, map_location="cpu", weights_only=True)
-    ck["state"] = {k: v.half() if v.is_floating_point() else v for k, v in ck["state"].items()}
-    b = io.BytesIO(); torch.save(ck, b)
-    return base64.b64encode(b.getvalue()).decode()
+RAW = "https://raw.githubusercontent.com/Adityakk9031/wall-floor-segmentation/main/"
 
 
 def main():
@@ -36,7 +30,7 @@ def main():
 
     md(fill(text("00_intro")))
     code('''
-import sys, os, json, time, base64, io, urllib.request, pathlib
+import sys, os, json, time, urllib.request, pathlib
 import importlib.util, subprocess
 need = [p for m, p in {"cv2": "opencv-python-headless", "skimage": "scikit-image", "torch": "torch"}.items()
         if importlib.util.find_spec(m) is None]
@@ -45,6 +39,8 @@ if need:
 import cv2, numpy as np, torch, matplotlib.pyplot as plt
 WORK = pathlib.Path("wallfloor_work"); (WORK / "wallfloor").mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(WORK.resolve()))
+from matplotlib_inline.backend_inline import set_matplotlib_formats
+set_matplotlib_formats("jpeg")                     # light pictures keep the page responsive
 print("torch", torch.__version__, "| device:", "cuda" if torch.cuda.is_available() else "cpu")''')
     md(fill(text("01_method")))
     for m in MODULES:
@@ -53,25 +49,40 @@ print("torch", torch.__version__, "| device:", "cuda" if torch.cuda.is_available
              f"(WORK / 'wallfloor/{m}.py').write_text(SRC); print('wrote {m}.py')" if m == "__init__" else
              f"%%writefile wallfloor_work/wallfloor/{m}.py\n{src}")
     md(text("02_weights"))
-    for name in ("dino_sharp",):
-        code(f"#@title Our trained `{name}` decoder (base64)\nopen(WORK / '{name}.pt', 'wb').write(base64.b64decode(\n"
-             f"'{packed(f'weights/{name}.pt')}'))", hide=True)
     code('''
 import hashlib
-DINO = WORK / "dinov2_vits14_reg4_pretrain.pth"     # self-supervised backbone, 88 MB, Apache-2.0
-if not DINO.exists():
-    urllib.request.urlretrieve("https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/" + DINO.name, DINO)
-assert DINO.stat().st_size == 88291785, "incomplete download: delete the file and rerun this cell"
+RAW = "RAW_URL"
+def fetch(url, path, size=None, sha256=None):
+    """Download once, retry on a dropped connection, and verify what arrived."""
+    path = pathlib.Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    good = lambda: (path.exists() and (size is None or path.stat().st_size == size) and
+                    (sha256 is None or hashlib.sha256(path.read_bytes()).hexdigest() == sha256))
+    for attempt in range(3):
+        if path.exists() and good():
+            return path
+        try:
+            urllib.request.urlretrieve(url, path)
+        except OSError as e:
+            print("retrying:", e); time.sleep(2)
+    if not good():
+        raise RuntimeError(f"could not download {url}: run this cell again")
+    return path
+
+# our trained decoder (2 MB) and the public self-supervised backbone (88 MB, Apache-2.0)
+OURS = fetch(RAW + "weights/dino_sharp.pt", WORK / "dino_sharp.pt", sha256="SHA_OURS")
+DINO = fetch("https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_reg4_pretrain.pth",
+             WORK / "dinov2_vits14_reg4_pretrain.pth", size=88291785)
 from wallfloor.infer import Segmenter, load_image, overlay, pick_device
 from wallfloor import classical
-main_model = Segmenter(WORK / "dino_sharp.pt", DINO, keep_aspect=True)
-fast_model = Segmenter(WORK / "dino_sharp.pt", DINO, size=336, half=pick_device() != "cpu", keep_aspect=True)
-print("ready on", main_model.device)''')
+main_model = Segmenter(OURS, DINO, keep_aspect=True)
+fast_model = Segmenter(OURS, DINO, size=336, half=pick_device() != "cpu", keep_aspect=True)
+print("ready on", main_model.device)'''.replace("RAW_URL", RAW).replace(
+        "SHA_OURS", hashlib.sha256((ROOT / "weights/dino_sharp.pt").read_bytes()).hexdigest()))
     md(text("03_demo"))
-    smp = sorted((ROOT / "samples/inputs").glob("*.jpg"))
-    code("#@title Sample images (base64)\nSAMPLES = " + repr({p.stem: base64.b64encode(p.read_bytes()).decode() for p in smp})
-         + "\n(WORK / 'samples').mkdir(exist_ok=True)\nfor k, v in SAMPLES.items():\n"
-           "    (WORK / 'samples' / f'{k}.jpg').write_bytes(base64.b64decode(v))\nprint(list(SAMPLES))", hide=True)
+    smp = sorted(p.stem for p in (ROOT / "samples/inputs").glob("*.jpg"))
+    code("SAMPLES = [" + ",\n           ".join(", ".join(repr(x) for x in smp[i:i + 4]) for i in range(0, len(smp), 4)) + "]\n"
+         "for k in SAMPLES:\n    fetch(RAW + f'samples/inputs/{k}.jpg', WORK / 'samples' / f'{k}.jpg')\n"
+         "print(len(SAMPLES), 'sample photos ready')")
     code('''
 def show(img, model=main_model, title="", save=None):
     """Original | wall mask | floor mask | overlay. Returns the two boolean masks."""
@@ -153,8 +164,10 @@ else:
         "language_info": {"name": "python"}, "accelerator": "GPU",
         "colab": {"provenance": [], "gpuType": "T4"}})
     out = ROOT / "notebooks/wall_floor_segmentation.ipynb"
+    longest = max(len(x) for c in cells for x in c.source.split("\n"))
+    assert longest < 2000, f"a line of {longest} characters would freeze the Colab editor"
     nbf.validate(nb); nbf.write(nb, out)
-    print(out, f"{out.stat().st_size / 2**20:.1f} MB")
+    print(out, f"{out.stat().st_size / 2**20:.1f} MB, longest line", longest)
 
 
 if __name__ == "__main__":
