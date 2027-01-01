@@ -147,13 +147,37 @@ class DetailDecoder(nn.Module):
         return self.out(x)
 
 
+class SharpDecoder(DetailDecoder):
+    """DetailDecoder plus one more fusion step at stride 2, so that chair legs and lamp cords (a few
+    pixels wide) still exist on the output grid. Trained with extra loss weight near outlines."""
+
+    def __init__(self, c_in, d=96):
+        super().__init__(c_in, d)
+        self.f2 = nn.Sequential(conv(64 + 24, 32), conv(32, 32))
+        self.out = nn.Conv2d(32, 3, 1)
+
+    def forward(self, f, img):
+        e = self.s2(img)
+        a = self.s4(e)
+        b = self.s8(a)
+        x = self.reduce(torch.cat([self.drop(f), coords(f)], 1))
+        x = x + self.ctx(x)
+        up = lambda t, r: F.interpolate(t, r.shape[-2:], mode="bilinear", align_corners=False)
+        x = self.f8(torch.cat([up(x, b), b], 1))
+        x = self.f4(torch.cat([up(x, a), a], 1))
+        return self.out(self.f2(torch.cat([up(x, e), e], 1)))
+
+
+HEADS = {"linear": LinearHead, "detail": DetailDecoder, "sharp": SharpDecoder}
+
+
 class DinoSeg(nn.Module):
     def __init__(self, head="detail", taps=(5, 11)):
         super().__init__()
         self.backbone = ViTS14(taps=taps)
         self.backbone.requires_grad_(False)
         c = 384 * len(taps)
-        self.head = LinearHead(c) if head == "linear" else DetailDecoder(c)
+        self.head = HEADS[head](c)
 
     def train(self, mode=True):
         super().train(mode)
@@ -190,7 +214,8 @@ class UNet(nn.Module):
 
 
 DINO = {"dino_linear": ("linear", (5, 11)),     # ablation: features only
-        "dino_detail": ("detail", (5, 11)),     # main model
+        "dino_detail": ("detail", (5, 11)),     # stride-4 decoder
+        "dino_sharp": ("sharp", (5, 11)),       # stride-2 decoder, outline-weighted loss
         "dino_fast": ("detail", (3, 7))}        # optimised: blocks 9-12 are never run
 
 
@@ -214,18 +239,37 @@ class SharedDino(nn.Module):
         self.backbone.eval()
         return self
 
+    @torch.no_grad()
+    def features(self, x):
+        return self.backbone(x.to(self.backbone.pos_embed.dtype)).float()       # backbone may be fp16
+
+    def head(self, n, f, x):
+        return self.heads[n](self.backbone.tap(f, DINO[n][1]), x)
+
     def forward(self, x):
-        with torch.no_grad():
-            f = self.backbone(x.to(self.backbone.pos_embed.dtype)).float()   # backbone may be fp16
-        return {n: self.heads[n](self.backbone.tap(f, DINO[n][1]), x) for n in self.names}
+        f = self.features(x)
+        return {n: self.head(n, f, x) for n in self.names}
 
 
-def loss_fn(logits, y):
+def outline_weight(y, extra=3.0, r=2):
+    """1 everywhere, 1 + extra within r pixels of a true label change (unlabelled pixels ignored)."""
+    z = y.float()[:, None]
+    ok = (z != 255).float()
+    hi = F.max_pool2d(z * ok, 2 * r + 1, 1, r)
+    lo = -F.max_pool2d(-(z * ok + 9 * (1 - ok)), 2 * r + 1, 1, r)
+    return 1 + extra * ((hi != lo) & (lo < 9)).float()[:, 0]
+
+
+def loss_fn(logits, y, outline=False):
     """Cross-entropy + soft Dice on wall and floor. CE gives calibrated per-pixel gradients; Dice
     directly targets region overlap, so a small floor counts as much as a large wall."""
     logits = F.interpolate(logits.float(), y.shape[-2:], mode="bilinear", align_corners=False)
-    ce = F.cross_entropy(logits, y, ignore_index=255)
     ok = (y != 255).float()
+    if outline:
+        w = outline_weight(y) * ok
+        ce = (F.cross_entropy(logits, y, ignore_index=255, reduction="none") * w).sum() / w.sum().clamp(min=1)
+    else:
+        ce = F.cross_entropy(logits, y, ignore_index=255)
     p, dice = logits.softmax(1), 0.0
     for c in (1, 2):
         t = (y == c).float()

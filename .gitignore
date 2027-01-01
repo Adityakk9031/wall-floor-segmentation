@@ -4,3 +4,4 @@ weights/external/
 __pycache__/
 *.log
 .DS_Store
+weights/resume_*

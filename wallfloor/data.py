@@ -26,10 +26,10 @@ restroom_indoor beauty_salon""".split()
 
 
 def label_lut():
-    """ADE ids: 0 unlabelled, 1 wall, 4 floor. Rug (29) is deliberately 'other': it is an object
-    lying on the floor, and is a separate class in the ground truth."""
+    """ADE ids: 0 unlabelled, 1 wall, 4 floor, 29 rug. A rug counts as floor: for tasks such as
+    replacing the flooring, the floor region is everything one walks on, minus furniture."""
     lut = np.zeros(256, np.uint8)
-    lut[0], lut[1], lut[4] = IGNORE, 1, 2
+    lut[0], lut[1], lut[4], lut[29] = IGNORE, 1, 2, 2
     return lut
 
 

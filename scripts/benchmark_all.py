@@ -1,9 +1,9 @@
 """Runs every benchmark row in its own process, one at a time, on an otherwise idle machine."""
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-C, F, U = "weights/dino_detail.pt", "weights/dino_fast.pt", "weights/unet.pt"
+C, F, U = f"weights/{os.environ.get('MAIN', 'dino_sharp')}.pt", "weights/dino_fast.pt", "weights/unet.pt"
 ROWS = [("A classical", "cpu", "", 0, 0)] + [
     (n, d, ck, sz, h and d != "cpu") for d in (sys.argv[1:] or ["mps", "cpu"]) for n, ck, sz, h in (
         ("B U-Net, 320 px", U, 320, 0), ("C main, 448 px", C, 448, 0),

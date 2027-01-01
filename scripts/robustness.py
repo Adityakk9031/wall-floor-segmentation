@@ -42,7 +42,7 @@ COND = {"Original": lambda a, b: (a, b), "Dark and noisy": dark, "Blurred, stron
         "Portrait crop": portrait}
 
 if __name__ == "__main__":
-    seg, out = segmenter("dino_detail"), {k: np.zeros((3, 3), int) for k in COND}
+    seg, out = segmenter(sys.argv[1] if len(sys.argv) > 1 else "dino_sharp"), {k: np.zeros((3, 3), int) for k in COND}
     seg.keep_aspect = True
     for it in splits(ROOT / "data/ADEChallengeData2016")[1][:125]:
         im, gt = read(it)

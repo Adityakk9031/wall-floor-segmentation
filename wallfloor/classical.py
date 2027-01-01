@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 from skimage.segmentation import slic
 
-PARAMS = dict(n_segments=200, compactness=12.0, sigma=6.0, pairwise=6.0, iters=8,
+PARAMS = dict(n_segments=350, compactness=20.0, sigma=9.0, pairwise=1.5, iters=8,
               other_cost=8.0, prior_weight=3.5)     # chosen on dev by scripts/tune_classical.py
 
 

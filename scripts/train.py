@@ -38,6 +38,7 @@ def main():
     p.add_argument("--limit", type=int, default=0, help="use only the first N training images")
     p.add_argument("--max-steps", type=int, default=0, help="stop early (throughput check)")
     p.add_argument("--tag", default="")
+    p.add_argument("--resume", action="store_true", help="continue from weights/resume_<models>.pt")
     a = p.parse_args()
     random.seed(0); np.random.seed(0); torch.manual_seed(0)
     dev, names = device(), a.model.split(",")
@@ -64,23 +65,43 @@ def main():
     print(f"{tag}: {len(tr)} train, {len(dv)} dev, {sum(q.numel() for q in params)/1e6:.2f}M trainable, "
           f"{total} steps on {dev}", flush=True)
     hist, best, step, t0 = [], {n: -1 for n in names}, 0, time.time()
-    for ep in range(a.epochs):
+    rp, first = ROOT / f"weights/resume_{tag}.pt", 0
+    if a.resume and rp.exists():
+        ck = torch.load(rp, map_location="cpu", weights_only=True)
+        for n in names:
+            (net if names == ["unet"] else net.heads[n]).load_state_dict(
+                {k.removeprefix("head."): v for k, v in ck["state"][n].items()})
+        if "opt" in ck:
+            opt.load_state_dict(ck["opt"])
+        first, hist, best = ck["epoch"], ck["hist"], ck["best"]
+        step = first * len(dl)
+        for g in opt.param_groups:
+            g["initial_lr"] = a.lr
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, sched.lr_lambdas[0], last_epoch=step - 1)
+        random.seed(first); torch.manual_seed(first)
+        print(f"resumed after epoch {first}", flush=True)
+    step0 = step
+    for ep in range(first, a.epochs):
         net.train(); run = 0.0
         for x, y in dl:
             x, y, S = x.to(dev), y[:, ::2, ::2].to(dev), random.choice(sizes)   # multi-scale: robust to input size
             if S != a.size:
                 x = torch.nn.functional.interpolate(x, (S, S), mode="bilinear", align_corners=False)
-            losses = {n: loss_fn(o, y) for n, o in outputs(x).items()}
-            loss = sum(losses.values())
-            opt.zero_grad(set_to_none=True); loss.backward()
+            opt.zero_grad(set_to_none=True); loss = 0.0
+            f = None if names == ["unet"] else net.features(x)
+            for n in names:          # one head at a time: same gradients, but each graph is freed at once
+                one = loss_fn(net(x) if f is None else net.head(n, f, x), y, outline=n == "dino_sharp")
+                one.backward(); loss = loss + one.detach()
             for g in groups:
                 torch.nn.utils.clip_grad_norm_(g, 1.0)
             opt.step(); sched.step(); step += 1
+            if dev == "mps" and step % 25 == 0:
+                torch.mps.empty_cache()              # input sizes vary, so the allocator cache would grow
             if step % 20 == 0:
                 run = loss.item() if run == 0 else 0.8 * run + 0.2 * loss.item()
             if step % 100 == 0 or (a.max_steps and step % 10 == 0):
-                print(f"  step {step}/{total} loss {run:.3f} {step*a.batch/(time.time()-t0):.1f} img/s", flush=True)
-            if a.max_steps and step >= a.max_steps:
+                print(f"  step {step}/{total} loss {run:.3f} {(step-step0)*a.batch/(time.time()-t0):.1f} img/s", flush=True)
+            if a.max_steps and step - step0 >= a.max_steps:
                 return
         net.eval(); cms = {n: np.zeros((3, 3), int) for n in names}
         with torch.inference_mode():
@@ -96,6 +117,8 @@ def main():
                 best[n] = s["miou_wf"]
                 torch.save({"model": n, "size": a.size, "state": head_state(net, n), "dev": s},
                            ROOT / f"weights/{n}{a.tag}.pt")
+        torch.save({"state": {n: head_state(net, n) for n in names}, "opt": opt.state_dict(), "epoch": ep + 1,
+                    "hist": hist, "best": best}, rp)
         (ROOT / f"results/train_{tag}.json").write_text(json.dumps(hist, indent=1))
 
 
