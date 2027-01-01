@@ -6,7 +6,7 @@ import numpy as np
 from scripts.figures import item, load, overlay, panel, read, segmenter
 
 
-def rank(name="dino_detail"):
+def rank(name="dino_sharp"):
     """Per-image mean IoU over regions that cover at least 2% of the image in truth or prediction."""
     out = []
     for r in load(name)["images"]:
@@ -22,7 +22,7 @@ def rank(name="dino_detail"):
 
 if __name__ == "__main__":
     out, a, b = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-    seg, rows = segmenter("dino_detail"), []
+    seg, rows = segmenter("dino_sharp"), []; seg.keep_aspect = True
     for s, i, scene, v in rank()[a:b]:
         im, gt = read(item(i))
         rows.append((f"{i[-8:]} {scene} {s:.2f}", [im, overlay(im, np.where(gt == 255, 0, gt)), overlay(im, seg(im, clean=True)[0])]))

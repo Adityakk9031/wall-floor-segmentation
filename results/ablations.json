@@ -1,0 +1,50 @@
+[
+ [
+  "c_448",
+  "C at 448 px (original proportions kept)"
+ ],
+ [
+  "c_448_square",
+  "C, photo squashed to a square"
+ ],
+ [
+  "c_448_clean",
+  "C + remove specks"
+ ],
+ [
+  "c_448_refine",
+  "C + guided filter"
+ ],
+ [
+  "c_448_flip",
+  "C + average with mirrored image"
+ ],
+ [
+  "c_672",
+  "C at 672 px"
+ ],
+ [
+  "c_560",
+  "C at 560 px"
+ ],
+ [
+  "c_336",
+  "C at 336 px"
+ ],
+ [
+  "c_336_half",
+  "C at 336 px, half precision"
+ ],
+ [
+  "s4_448",
+  "C1: output at 1/4 resolution, plain loss, 448 px"
+ ],
+ [
+  "lin_448",
+  "Linear classifier instead of our decoder, 448 px"
+ ],
+ [
+  "d_448",
+  "C1 on 8 of 12 blocks, 448 px"
+ ]
+]

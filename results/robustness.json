@@ -1,0 +1,79 @@
+{
+ "Original": {
+  "iou_other": 0.8832947798364751,
+  "iou_wall": 0.8200217949609929,
+  "iou_floor": 0.9255173477373069,
+  "miou_wf": 0.8727695713491499,
+  "precision_wall": 0.9356736222621626,
+  "recall_wall": 0.8690127916448237,
+  "precision_floor": 0.9711209082567293,
+  "recall_floor": 0.9517112369558478,
+  "pixel_acc": 0.9298589482220746
+ },
+ "Dark and noisy": {
+  "iou_other": 0.8655409809828364,
+  "iou_wall": 0.8070762535077383,
+  "iou_floor": 0.8984072089291515,
+  "miou_wf": 0.8527417312184449,
+  "precision_wall": 0.8954570902556522,
+  "recall_wall": 0.8910335467494752,
+  "precision_floor": 0.952493234321887,
+  "recall_floor": 0.9405525789630516,
+  "pixel_acc": 0.9194356778207016
+ },
+ "Blurred, strong JPEG": {
+  "iou_other": 0.8693066595641881,
+  "iou_wall": 0.8067109649143189,
+  "iou_floor": 0.918957831950022,
+  "miou_wf": 0.8628343984321705,
+  "precision_wall": 0.8992359328423739,
+  "recall_wall": 0.8868816642872692,
+  "precision_floor": 0.9651425608442458,
+  "recall_floor": 0.950504520678193,
+  "pixel_acc": 0.9221372092873104
+ },
+ "Tilted 10 degrees": {
+  "iou_other": 0.8793560341734225,
+  "iou_wall": 0.8145578448685602,
+  "iou_floor": 0.9167149552697076,
+  "miou_wf": 0.8656364000691339,
+  "precision_wall": 0.9254920330381609,
+  "recall_wall": 0.8717228700980151,
+  "precision_floor": 0.9684497167275435,
+  "recall_floor": 0.9449353175162859,
+  "pixel_acc": 0.9266989615888209
+ },
+ "Tilted 25 degrees": {
+  "iou_other": 0.8537631601531224,
+  "iou_wall": 0.7816148818665497,
+  "iou_floor": 0.8735303925884712,
+  "miou_wf": 0.8275726372275105,
+  "precision_wall": 0.8894186332562813,
+  "recall_wall": 0.8657465111488504,
+  "precision_floor": 0.9580220933980357,
+  "recall_floor": 0.9082960709338646,
+  "pixel_acc": 0.9087459345255573
+ },
+ "Upside down": {
+  "iou_other": 0.615134539839127,
+  "iou_wall": 0.7560759471473341,
+  "iou_floor": 0.0,
+  "miou_wf": 0.37803797357366703,
+  "precision_wall": 0.8342221297582981,
+  "recall_wall": 0.8897612845400407,
+  "precision_floor": 0.0,
+  "recall_floor": 0.0,
+  "pixel_acc": 0.7220080970510796
+ },
+ "Portrait crop": {
+  "iou_other": 0.8885856351040293,
+  "iou_wall": 0.8215471528013982,
+  "iou_floor": 0.9223658996053722,
+  "miou_wf": 0.8719565262033853,
+  "precision_wall": 0.9247643757028766,
+  "recall_wall": 0.880390922729389,
+  "precision_floor": 0.9706393538017467,
+  "recall_floor": 0.9488389168040382,
+  "pixel_acc": 0.9326105199152533
+ }
+}

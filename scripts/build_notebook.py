@@ -53,7 +53,7 @@ print("torch", torch.__version__, "| device:", "cuda" if torch.cuda.is_available
              f"(WORK / 'wallfloor/{m}.py').write_text(SRC); print('wrote {m}.py')" if m == "__init__" else
              f"%%writefile wallfloor_work/wallfloor/{m}.py\n{src}")
     md(text("02_weights"))
-    for name in ("dino_detail",):
+    for name in ("dino_sharp",):
         code(f"#@title Our trained `{name}` decoder (base64)\nopen(WORK / '{name}.pt', 'wb').write(base64.b64decode(\n"
              f"'{packed(f'weights/{name}.pt')}'))", hide=True)
     code('''
@@ -64,8 +64,8 @@ if not DINO.exists():
 assert DINO.stat().st_size == 88291785, "incomplete download: delete the file and rerun this cell"
 from wallfloor.infer import Segmenter, load_image, overlay, pick_device
 from wallfloor import classical
-main_model = Segmenter(WORK / "dino_detail.pt", DINO, keep_aspect=True)
-fast_model = Segmenter(WORK / "dino_detail.pt", DINO, size=336, half=pick_device() != "cpu", keep_aspect=True)
+main_model = Segmenter(WORK / "dino_sharp.pt", DINO, keep_aspect=True)
+fast_model = Segmenter(WORK / "dino_sharp.pt", DINO, size=336, half=pick_device() != "cpu", keep_aspect=True)
 print("ready on", main_model.device)''')
     md(text("03_demo"))
     smp = sorted((ROOT / "samples/inputs").glob("*.jpg"))
@@ -144,7 +144,7 @@ if RUN_TRAINING:
         os.symlink(DINO.resolve(), ext / DINO.name)
     if not (WORK / "data/ADEChallengeData2016").exists():
         subprocess.check_call([sys.executable, "scripts/download.py"], cwd=WORK)
-    subprocess.check_call([sys.executable, "scripts/train.py", "--model", "dino_detail,dino_linear,dino_fast",
+    subprocess.check_call([sys.executable, "scripts/train.py", "--model", "dino_sharp,dino_detail,dino_linear,dino_fast",
                            "--epochs", "5", "--workers", "2", *os.environ.get("TRAIN_ARGS", "").split()], cwd=WORK)
 else:
     print("Skipped. Set RUN_TRAINING = True to retrain (needs a GPU runtime and a 967 MB download).")""")

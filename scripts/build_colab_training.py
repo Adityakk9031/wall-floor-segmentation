@@ -41,7 +41,7 @@ code('''
 BASE = Path.cwd() if Path.cwd().name != "wall-floor-segmentation" else Path.cwd().parent
 REPO = BASE / "wall-floor-segmentation"
 if not REPO.exists():
-    subprocess.check_call(["git", "clone", "-q", "--depth", "1", "--branch", "retrain",
+    subprocess.check_call(["git", "clone", "-q", "--depth", "1", "--branch", "main",
                            "https://github.com/Adityakk9031/wall-floor-segmentation.git", str(REPO)])
 MODELS = "dino_sharp,dino_detail,dino_linear,dino_fast"
 MAIN_STATE, UNET_STATE = (REPO / f"weights/resume_{t}.pt" for t in (MODELS.replace(",", "+"), "unet"))

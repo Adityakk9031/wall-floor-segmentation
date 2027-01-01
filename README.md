@@ -8,7 +8,7 @@ Takes one interior photo and returns a pixel mask for wall and one for floor. Bu
 
 ## Approach
 
-Each pixel is labelled wall, floor or other. A frozen, general-purpose backbone (DINOv2 ViT-S/14, trained by self-supervision without any masks) describes the image patches. A 0.46M-parameter decoder, designed here and trained from random weights, combines those descriptions with fine edges from the photo. The brief rules out pre-trained segmentation models. DINOv2 is not one, and a U-Net trained entirely from scratch is included for comparison.
+Each pixel is labelled wall, floor or other. Rugs count as floor, as in the sample masks supplied with the task. A frozen, general-purpose backbone (DINOv2 ViT-S/14, trained by self-supervision without any masks) describes the image patches. A 0.49M-parameter decoder, designed here and trained from random weights, combines those descriptions with fine edges from the photo. The brief rules out pre-trained segmentation models. DINOv2 is not one, and a U-Net trained entirely from scratch is included for comparison.
 
 ## Results
 
@@ -16,49 +16,50 @@ Each pixel is labelled wall, floor or other. A frozen, general-purpose backbone 
 
 | Method | Wall IoU | Floor IoU | Mean IoU (95% CI) | Boundary F wall / floor |
 |---|---|---|---|---|
-| Reference: position only, ignores the image | 0.369 | 0.362 | 0.366 (0.354–0.377) | 0.013 / 0.080 |
-| A. Classical: superpixels + geometry + graph smoothing | 0.439 | 0.375 | 0.407 (0.391–0.423) | 0.327 / 0.255 |
-| B. U-Net from random initialisation | 0.649 | 0.657 | 0.653 (0.632–0.671) | 0.495 / 0.413 |
-| C0. DINOv2 features + linear classifier (ablation) | 0.748 | 0.805 | 0.777 (0.761–0.790) | 0.490 / 0.545 |
-| **C. DINOv2 features + our decoder (main)** | 0.812 | 0.848 | 0.830 (0.815–0.843) | 0.685 / 0.702 |
-| **D. Optimised C: 336 px input, half precision** | 0.797 | 0.835 | 0.816 (0.800–0.830) | 0.640 / 0.643 |
-| Rejected: C with 8 of 12 backbone blocks | 0.751 | 0.810 | 0.780 (0.763–0.796) | 0.604 / 0.636 |
+| Reference: position only, ignores the image | 0.369 | 0.407 | 0.388 (0.378–0.397) | 0.013 / 0.079 |
+| A. Classical: superpixels + geometry + graph smoothing | 0.440 | 0.404 | 0.422 (0.408–0.435) | 0.336 / 0.233 |
+| B. U-Net from random initialisation | 0.648 | 0.711 | 0.680 (0.661–0.695) | 0.492 / 0.421 |
+| C0. DINOv2 features + linear classifier (ablation) | 0.748 | 0.867 | 0.807 (0.797–0.817) | 0.493 / 0.583 |
+| C1. DINOv2 + simpler decoder (ablation) | 0.814 | 0.901 | 0.858 (0.848–0.866) | 0.686 / 0.743 |
+| **C. DINOv2 features + our sharp decoder (main)** | 0.819 | 0.907 | 0.863 (0.854–0.872) | 0.703 / 0.774 |
+| **D. Optimised C: 336 px input, half precision** | 0.806 | 0.897 | 0.852 (0.842–0.860) | 0.678 / 0.729 |
+| Rejected: C1 with 8 of 12 backbone blocks | 0.752 | 0.865 | 0.808 (0.795–0.820) | 0.609 / 0.672 |
 
 ![IoU by method](results/figures/iou.png)
 
 - **Colour and geometry are not enough.** The classical method barely beats guessing from pixel position.
 - **General visual knowledge matters most.** The same photos train a much weaker model when it starts from nothing.
-- **Our decoder matters too.** It beats a linear classifier on the same features, most of all at the outlines.
-- **Cheaper without losing much.** A smaller input with half precision beats removing backbone layers, on both accuracy and computation.
+- **Our decoder matters too.** It beats a linear classifier on the same features, most of all at the outlines. Doubling its output resolution and weighting the outlines (C1 to C) helped again.
+- **About 1.9 times faster for 0.011 IoU.** A smaller input with half precision beats removing backbone layers, on both accuracy and computation.
 
 ## Speed and memory
 
-Apple M4, one 1024×768 photo, including resizing and post-processing:
+Free Colab machine with a Tesla T4, one 1024×768 photo, including resizing and post-processing:
 
 | Configuration | Device | Median ms | p90 ms | GMACs | Weights MB | Peak process MB | GPU MB |
 |---|---|---|---|---|---|---|---|
-| A classical | CPU | 34.4 | 37.9 | – | – | 372 | – |
-| B U-Net, 320 px | MPS | 13.4 | 13.7 | 4.3 | 19 | 526 | 83 |
-| C main, 448 px | MPS | 47.8 | 49.7 | 34.4 | 86 | 642 | 179 |
-| C, 448 px, fp16 | MPS | 40.6 | 41.5 | 34.4 | 43 | 654 | 131 |
-| 8 of 12 blocks, 448 px | MPS | 35.7 | 35.9 | 23.8 | 59 | 660 | 179 |
-| **D optimised, 336 px, fp16 on GPU** | MPS | 25.7 | 26.7 | 17.0 | 43 | 639 | 131 |
-| B U-Net, 320 px | CPU | 33.6 | 37.3 | 4.3 | 19 | 556 | – |
-| C main, 448 px | CPU | 101.2 | 101.8 | 34.4 | 86 | 655 | – |
-| 8 of 12 blocks, 448 px | CPU | 76.9 | 77.5 | 23.8 | 59 | 670 | – |
-| **D optimised, 336 px, fp16 on GPU** | CPU | 55.3 | 56.3 | 17.0 | 86 | 591 | – |
+| A classical | CPU | 223.0 | 250.9 | – | – | 652 | – |
+| B U-Net, 320 px | CUDA | 38.7 | 41.1 | 4.3 | 19 | 1070 | 46 |
+| C main, 448 px | CUDA | 65.8 | 98.5 | 36.1 | 86 | 1110 | 148 |
+| C, 448 px, fp16 | CUDA | 60.1 | 67.4 | 36.1 | 43 | 1256 | 88 |
+| 8 of 12 blocks, 448 px | CUDA | 56.6 | 58.5 | 23.8 | 59 | 1111 | 123 |
+| **D optimised, 336 px, fp16 on GPU** | CUDA | 34.9 | 37.3 | 18.0 | 43 | 1257 | 86 |
+| B U-Net, 320 px | CPU | 204.3 | 223.8 | 4.3 | 19 | 698 | – |
+| C main, 448 px | CPU | 803.6 | 1139.0 | 36.1 | 86 | 818 | – |
+| 8 of 12 blocks, 448 px | CPU | 528.8 | 745.2 | 23.8 | 59 | 796 | – |
+| **D optimised, 336 px, fp16 on GPU** | CPU | 414.4 | 428.8 | 18.0 | 86 | 795 | – |
 
 ## Robustness
 
 | Condition (125 dev photos) | Wall IoU | Floor IoU | Mean IoU |
 |---|---|---|---|
-| Original | 0.811 | 0.861 | 0.836 |
-| Dark and noisy | 0.801 | 0.823 | 0.812 |
-| Blurred, strong JPEG | 0.797 | 0.850 | 0.824 |
-| Tilted 10 degrees | 0.804 | 0.836 | 0.820 |
-| Tilted 25 degrees | 0.774 | 0.812 | 0.793 |
-| Upside down | 0.741 | 0.000 | 0.370 |
-| Portrait crop | 0.822 | 0.859 | 0.841 |
+| Original | 0.820 | 0.926 | 0.873 |
+| Dark and noisy | 0.807 | 0.898 | 0.853 |
+| Blurred, strong JPEG | 0.807 | 0.919 | 0.863 |
+| Tilted 10 degrees | 0.815 | 0.917 | 0.866 |
+| Tilted 25 degrees | 0.782 | 0.874 | 0.828 |
+| Upside down | 0.756 | 0.000 | 0.378 |
+| Portrait crop | 0.822 | 0.922 | 0.872 |
 
 The camera must be roughly upright. Upside-down photos lose the floor completely.
 
@@ -66,7 +67,7 @@ The camera must be roughly upright. Upside-down photos lose the floor completely
 
 ![Failure cases](results/figures/failures.jpg)
 
-Murals, patterned textiles on walls, dark windows, close-ups and mirrors cause most of the errors we inspected. Some low scores come from wrong labels (last row). The notebook explains each case.
+Sloping attic walls, murals, dark rooms, close-ups and lowered ceilings caused the errors shown here. Thin parts such as chair legs are only partly cut out. Some low scores come from wrong labels (last row). The notebook explains each case.
 
 ## Sample results
 
@@ -75,6 +76,10 @@ Ten test photos drawn at random (not hand-picked). Files are in `samples/inputs`
 ![Samples](results/figures/samples.jpg)
 
 ## Reproduce
+
+The easiest way is [notebooks/train_on_colab.ipynb](notebooks/train_on_colab.ipynb), which continues from our saved round 3 and runs every test on a free GPU. Our own run was split the same way: rounds 1 to 3 on an Apple M4, rounds 4 and 5 and the whole U-Net on a Colab T4.
+
+To do everything from the start:
 
 ```bash
 uv venv --python 3.12 .venv

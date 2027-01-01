@@ -14,18 +14,19 @@
 
 **What we learned**
 
-1. **Colour and geometry alone are not enough.** The classical method barely beats a fixed "bottom fifth is floor, the rest is wall" guess. A white wall, ceiling and wardrobe have the same colour, so no colour model can separate them. The best of 31 parameter settings reached only 0.41 on dev, so the limit is the information it uses, not the settings.
+1. **Colour and geometry alone are not enough.** The classical method barely beats a fixed "bottom fifth is floor, the rest is wall" guess. A white wall, ceiling and wardrobe have the same colour, so no colour model can separate them. The best of 31 parameter settings reached only 0.43 on dev, so the limit is the information it uses, not the settings.
 2. **Learning helps, but general visual knowledge helps more.** The U-Net sees the same labelled photos, but must learn what a sofa or a door looks like from 6,480 images. DINOv2 already separates such things.
 3. **Our decoder adds real value over the raw features.** Replacing it with a linear classifier (C0) keeps the same backbone but loses region accuracy, and loses even more at the outlines.
+4. **Sharper output helps, mostly at the outlines.** Going from C1 to C doubles the output resolution and weights the outlines. The region score rises a little, the boundary score more. The gain held on both dev and test.
 
 ### Design choices, one change at a time
 
 {{ablation_table}}
 
-* **Input size** is the strongest lever: a larger input gives sharper outlines but costs time.
-* **Dropping backbone blocks was a bad trade.** Using only 8 of 12 blocks at 448 px is *less* accurate than the full network at 336 px, which also needs less computation. The last blocks carry the meaning ("this is a wall"), while resolution mostly carries edge detail.
+* **Input size** is the strongest lever: a larger input gives sharper outlines but costs time. We use 448 px. For the best possible mask, pass `size=560` or `size=672`.
+* **Dropping backbone blocks was a bad trade.** Using only 8 of 12 blocks at 448 px is clearly less accurate than the full network with the same decoder (C1), and also less accurate than the main model at 336 px, which needs less computation. The last blocks carry the meaning ("this is a wall"), while resolution mostly carries edge detail.
 * **Half precision** has no measurable cost.
-* **The guided filter** (edge-aware smoothing) raised IoU slightly but lowered the boundary score, so we left it out. The decoder already sees the photo's edges.
+* **The guided filter** (edge-aware smoothing) raised IoU by only 0.002 and did not clearly improve the outlines, so we left it out. The decoder already sees the photo's edges.
 * **Mirroring** the image and averaging helps a little, but doubles the cost, so it stays an option (`flip=True`).
 * **Removing specks** does not change the score. We keep it because it gives cleaner masks.
 
@@ -33,6 +34,6 @@
 
 {{robustness_table}}
 
-The same photos, altered to imitate phone pictures. Darkness, blur, tilt and portrait framing cost little. **Upside down, floor detection fails completely**, which confirms the assumption that the camera is roughly upright. `load_image` applies the EXIF rotation tag for this reason.
+The same photos, altered to imitate phone pictures. Darkness, blur, slight tilt and portrait framing cost little. A strong tilt costs more. **Upside down, floor detection fails completely**, which confirms the assumption that the camera is roughly upright. `load_image` applies the EXIF rotation tag for this reason.
 
 ### The methods side by side

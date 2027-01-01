@@ -9,9 +9,10 @@ MODELS = [("position_prior", "Reference: position only, ignores the image"),
           ("classical", "A. Classical: superpixels + geometry + graph smoothing"),
           ("unet", "B. U-Net from random initialisation"),
           ("dino_linear", "C0. DINOv2 features + linear classifier (ablation)"),
-          ("dino_detail", "**C. DINOv2 features + our decoder (main)**"),
+          ("dino_detail", "C1. DINOv2 + simpler decoder (ablation)"),
+          ("dino_sharp", "**C. DINOv2 features + our sharp decoder (main)**"),
           ("optimised", "**D. Optimised C: 336 px input, half precision**"),
-          ("dino_fast", "Rejected: C with 8 of 12 backbone blocks")]
+          ("dino_fast", "Rejected: C1 with 8 of 12 backbone blocks")]
 
 
 def test_table():

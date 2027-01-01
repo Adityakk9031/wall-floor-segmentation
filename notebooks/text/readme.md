@@ -8,7 +8,7 @@ Takes one interior photo and returns a pixel mask for wall and one for floor. Bu
 
 ## Approach
 
-Each pixel is labelled wall, floor or other. A frozen, general-purpose backbone (DINOv2 ViT-S/14, trained by self-supervision without any masks) describes the image patches. A 0.46M-parameter decoder, designed here and trained from random weights, combines those descriptions with fine edges from the photo. The brief rules out pre-trained segmentation models. DINOv2 is not one, and a U-Net trained entirely from scratch is included for comparison.
+Each pixel is labelled wall, floor or other. Rugs count as floor, as in the sample masks supplied with the task. A frozen, general-purpose backbone (DINOv2 ViT-S/14, trained by self-supervision without any masks) describes the image patches. A 0.49M-parameter decoder, designed here and trained from random weights, combines those descriptions with fine edges from the photo. The brief rules out pre-trained segmentation models. DINOv2 is not one, and a U-Net trained entirely from scratch is included for comparison.
 
 ## Results
 
@@ -20,12 +20,12 @@ Each pixel is labelled wall, floor or other. A frozen, general-purpose backbone 
 
 - **Colour and geometry are not enough.** The classical method barely beats guessing from pixel position.
 - **General visual knowledge matters most.** The same photos train a much weaker model when it starts from nothing.
-- **Our decoder matters too.** It beats a linear classifier on the same features, most of all at the outlines.
-- **Cheaper without losing much.** A smaller input with half precision beats removing backbone layers, on both accuracy and computation.
+- **Our decoder matters too.** It beats a linear classifier on the same features, most of all at the outlines. Doubling its output resolution and weighting the outlines (C1 to C) helped again.
+- **About 1.9 times faster for 0.011 IoU.** A smaller input with half precision beats removing backbone layers, on both accuracy and computation.
 
 ## Speed and memory
 
-Apple M4, one 1024×768 photo, including resizing and post-processing:
+Free Colab machine with a Tesla T4, one 1024×768 photo, including resizing and post-processing:
 
 {{speed_table}}
 
@@ -39,7 +39,7 @@ The camera must be roughly upright. Upside-down photos lose the floor completely
 
 ![Failure cases](results/figures/failures.jpg)
 
-Murals, patterned textiles on walls, dark windows, close-ups and mirrors cause most of the errors we inspected. Some low scores come from wrong labels (last row). The notebook explains each case.
+Sloping attic walls, murals, dark rooms, close-ups and lowered ceilings caused the errors shown here. Thin parts such as chair legs are only partly cut out. Some low scores come from wrong labels (last row). The notebook explains each case.
 
 ## Sample results
 
@@ -48,6 +48,10 @@ Ten test photos drawn at random (not hand-picked). Files are in `samples/inputs`
 ![Samples](results/figures/samples.jpg)
 
 ## Reproduce
+
+The easiest way is [notebooks/train_on_colab.ipynb](notebooks/train_on_colab.ipynb), which continues from our saved round 3 and runs every test on a free GPU. Our own run was split the same way: rounds 1 to 3 on an Apple M4, rounds 4 and 5 and the whole U-Net on a Colab T4.
+
+To do everything from the start:
 
 ```bash
 uv venv --python 3.12 .venv

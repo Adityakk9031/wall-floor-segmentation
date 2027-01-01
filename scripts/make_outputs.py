@@ -6,15 +6,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.figures import *
 from scripts.inspect_test import rank
 
-FAIL = [("ADE_val_00000317", "1. Painted mural panels are missed"),
-        ("ADE_val_00000530", "2. Patterned textile on the wall"),
-        ("ADE_val_00000523", "3. Dark windows and wall merge"),
+FAIL = [("ADE_val_00001047", "1. Sloping attic wall taken for ceiling"),
+        ("ADE_val_00000317", "2. Painted mural panels are missed"),
+        ("ADE_val_00000523", "3. Dark windows, wood and shadow merge"),
         ("ADE_val_00001963", "4. Close-up: worktop taken for floor"),
-        ("ADE_val_00001088", "5. Wall seen in a mirror"),
+        ("ADE_val_00001087", "5. Lowered ceiling above mirrors taken for wall"),
         ("ADE_val_00001507", "6. Label error: truth marks floor as wall")]
 
 if __name__ == "__main__":
-    seg = segmenter("dino_detail"); seg.keep_aspect = True
+    seg = segmenter("dino_sharp"); seg.keep_aspect = True
     truth = lambda im, gt: overlay(im, np.where(gt == 255, 0, gt))
     ids = random.Random(7).sample(sorted(r[1] for r in rank()), 10)
     rows = []
@@ -34,5 +34,5 @@ if __name__ == "__main__":
     panel(rows, FIG / "failures.jpg", ["input", "ground truth", "prediction"])
     if (ROOT / "results/eval_test_unet.json").exists():
         bars([("position_prior", "Position only"), ("classical", "A. Classical"), ("unet", "B. U-Net from scratch"),
-              ("dino_linear", "C0. DINOv2 + linear"), ("dino_detail", "C. DINOv2 + our decoder"),
+              ("dino_linear", "C0. DINOv2 + linear"), ("dino_sharp", "C. DINOv2 + our decoder"),
               ("optimised", "D. Optimised C")], FIG / "iou.png")
