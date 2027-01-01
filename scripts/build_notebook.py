@@ -135,13 +135,22 @@ def bench(f, n=20):
     for i in range(n + 3):
         t0 = time.perf_counter(); f(im); t.append(1e3 * (time.perf_counter() - t0))
     return np.median(t[3:])
-if torch.cuda.is_available(): torch.cuda.reset_peak_memory_stats()
-N = 20 if torch.cuda.is_available() else 5
-for n, f in {"A classical (CPU)": lambda z: classical.segment(z), "C main": main_model, "D optimised": fast_model}.items():
-    ms = bench(f, N)
-    mem = f"   peak GPU {torch.cuda.max_memory_allocated() / 2**20:.0f} MB" if torch.cuda.is_available() else ""
-    print(f"{n:20s} {ms:7.1f} ms per 1024x768 image{mem}")''')
-    md(fill(text("06_failures")))
+gpu = torch.cuda.is_available()
+for n, m in {"A classical (CPU)": None, "C main": main_model, "D optimised": fast_model}.items():
+    for other in (main_model, fast_model):          # only the measured model may occupy the GPU
+        other.net.to(other.device if other is m else "cpu")
+    if gpu: torch.cuda.empty_cache(); torch.cuda.reset_peak_memory_stats()
+    f = (lambda z: m(z, clean=True)) if m else classical.segment
+    ms = bench(f, 20 if gpu else 5)
+    mem = f"   peak GPU {torch.cuda.max_memory_allocated() / 2**20:.0f} MB" if gpu and m else ""
+    print(f"{n:20s} {ms:7.1f} ms per 1024x768 image{mem}")
+for m in (main_model, fast_model): m.net.to(m.device)''')
+    fail = fill(text("06_failures")).split("FAILURE_FIGURE")
+    md(fail[0].strip())
+    code('''
+from IPython.display import Image, display      # shown by code, so that a saved copy keeps the picture
+display(Image(str(fetch(RAW + "results/figures/failures.jpg", WORK / "failures.jpg"))))''')
+    md(fail[1].strip())
     md(fill(text("07_discussion")))
     md(text("08_training"))
     code('(WORK / "scripts").mkdir(exist_ok=True)\nprint("folder ready")')

@@ -2,7 +2,7 @@
 
 Picked from low-scoring test photos and from a random sample.
 
-![Failure cases: input, ground truth, prediction](https://raw.githubusercontent.com/Adityakk9031/wall-floor-segmentation/main/results/figures/failures.jpg)
+FAILURE_FIGURE
 
 1. **Sloping attic walls.** A surface that leans over the room could be a wall or a ceiling. The model leaves most of it out, probably because sloping walls are rare in the training photos.
 2. **Painted murals.** The panels look like framed pictures, which are *other*. Only the wider context shows that they are painted on the wall.
